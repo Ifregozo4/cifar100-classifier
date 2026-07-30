@@ -1,38 +1,35 @@
----
-title: CIFAR-100 CNN Classifier
-emoji: 🖼️
-colorFrom: indigo
-colorTo: purple
-sdk: gradio
-sdk_version: "4.44.0"
-app_file: app.py
-pinned: false
-license: mit
-short_description: Top-5 CIFAR-100 image classification with a custom PyTorch CNN
----
-
 # CIFAR-100 Image Classifier
 
 End-to-end **PyTorch** project: train a compact CNN on
 [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) (100 classes), then demo it
 with a **Gradio** web UI that shows **top-5** predictions and confidences.
 
+**Repository:** [github.com/Ifregozo4/cifar100-classifier](https://github.com/Ifregozo4/cifar100-classifier)
+
 | | |
 |---|---|
 | **Task** | Image classification (100 fine labels) |
 | **Model** | Custom CNN (Conv + BatchNorm + ReLU + FC) |
 | **UI** | Gradio (upload / webcam / examples) |
-| **Demo accuracy** | ~33% val @ 5 epochs (CPU demo run; improves with more training) |
+| **Best val accuracy** | **66.45%** (epoch 29) |
+| **Weights** | [Download `best_model.pth` from Releases](https://github.com/Ifregozo4/cifar100-classifier/releases) |
 
-> CIFAR-100 is hard (100 classes, 32×32 images). Random chance is **1%**. A short
-> demo train is enough for the UI; train longer for stronger predictions.
+> CIFAR-100 is hard (100 classes, 32×32 images). Random chance is **1%**.
 
 ---
 
-## Quick start (local)
+## Quick start
+
+### 1. Clone
 
 ```bash
+git clone https://github.com/Ifregozo4/cifar100-classifier.git
 cd cifar100-classifier
+```
+
+### 2. Environment
+
+```bash
 python -m venv .venv
 
 # Windows
@@ -43,32 +40,50 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### Train
+### 3. Download trained weights
+
+Weights are **not** in the git tree (too large). Get them from GitHub Releases:
+
+1. Open: https://github.com/Ifregozo4/cifar100-classifier/releases  
+2. Download **`best_model.pth`**  
+3. Place it here:
+
+```text
+cifar100-classifier/checkpoints/best_model.pth
+```
+
+### 4. Run the Gradio app
+
+```bash
+python app.py
+```
+
+Open **http://127.0.0.1:7860** — upload an image or click an example.
+
+**Temporary public link** (no extra hosting):
+
+```bash
+python app.py --share
+```
+
+---
+
+## Train your own model
 
 ```bash
 # Fresh train (downloads CIFAR-100 on first run)
-python train.py --epochs 15 --num-workers 0
+python train.py --epochs 30 --num-workers 0
 
 # Continue from best checkpoint
-python train.py --resume --epochs 10 --num-workers 0
+python train.py --resume --epochs 15 --num-workers 0
 
-# Or
-python main.py train --resume --epochs 10
+# Or via main entry point
+python main.py train --resume --epochs 15
 ```
 
 Best weights are saved to `checkpoints/best_model.pth`.
 
-### Run the Gradio app
-
-```bash
-python app.py
-# temporary public link:
-python app.py --share
-```
-
-Open **http://127.0.0.1:7860**, click an example, or upload your own image.
-
-### Train then serve
+Train then open the UI:
 
 ```bash
 python main.py all --epochs 15
@@ -80,16 +95,16 @@ python main.py all --epochs 15
 
 ```
 cifar100-classifier/
-├── app.py                 # Gradio UI (also HF Spaces entrypoint)
+├── app.py                 # Gradio web UI
 ├── train.py               # Train / resume + best-checkpoint save
 ├── main.py                # train | serve | all
 ├── requirements.txt
-├── README.md              # This file (includes HF Space frontmatter)
+├── README.md
 ├── samples/               # Example images for the UI
 ├── scripts/
 │   └── export_samples.py  # Rebuild samples/ from CIFAR-100
-├── checkpoints/           # best_model.pth (not committed)
-├── data/                  # CIFAR-100 cache (not committed)
+├── checkpoints/           # put best_model.pth here (from Releases)
+├── data/                  # CIFAR-100 cache (auto-created; not in git)
 └── src/
     ├── config.py
     ├── data.py
@@ -99,73 +114,25 @@ cifar100-classifier/
 
 ---
 
-## Sharing this project
+## Sharing this project (GitHub)
 
-### Option A — Temporary demo link (fastest)
+This is the main way to share:
 
-```bash
-python app.py --share
-```
+| Piece | Where |
+|-------|--------|
+| Code | This repository |
+| Model weights | [GitHub Releases](https://github.com/Ifregozo4/cifar100-classifier/releases) |
+| Live demo | Run locally, or `python app.py --share` for a temporary public URL |
 
-Gradio prints a `*.gradio.live` URL (expires after a while). Great for class presentations.
+### Publish / update weights as a Release
 
-### Option B — GitHub
+1. https://github.com/Ifregozo4/cifar100-classifier/releases/new  
+2. Tag e.g. `v1.0.0`  
+3. Title e.g. `Best model — 66.45% val (epoch 29)`  
+4. Attach `checkpoints/best_model.pth`  
+5. Publish  
 
-1. Create a new repo and push this folder (see `.gitignore` — `data/` and `*.pth` stay out).
-2. Upload `checkpoints/best_model.pth` as a **GitHub Release** asset (or to Hugging Face Hub).
-3. In the Release notes, tell users:
-
-   ```text
-   Download best_model.pth → place it at checkpoints/best_model.pth
-   pip install -r requirements.txt
-   python app.py
-   ```
-
-### Option C — Hugging Face Space (best permanent demo)
-
-1. Create a **Gradio** Space: https://huggingface.co/new-space  
-2. Push this repository to the Space (or connect the GitHub repo).  
-3. Include the model weights:
-
-   - **Simple:** upload `checkpoints/best_model.pth` to the Space (enable Git LFS if large), **or**
-   - **Cleaner:** upload weights to a **Model** repo, then in the Space settings add:
-
-     | Variable | Value |
-     |----------|--------|
-     | `HF_MODEL_REPO` | `your-username/cifar100-cnn` |
-     | `HF_MODEL_FILE` | `best_model.pth` |
-
-4. The Space runs `app.py` automatically (see YAML frontmatter at the top of this README).
-
-**Space tip:** free CPU Spaces work; inference is light. First build installs PyTorch and may take a few minutes.
-
-### Option D — Hugging Face Model Hub (weights only)
-
-```bash
-# After installing: pip install huggingface_hub
-huggingface-cli login
-# Create a model repo in the web UI, then:
-huggingface-cli upload your-username/cifar100-cnn checkpoints/best_model.pth best_model.pth
-```
-
-Others can download and run:
-
-```bash
-set HF_MODEL_REPO=your-username/cifar100-cnn   # Windows PowerShell: $env:HF_MODEL_REPO="..."
-python app.py
-```
-
----
-
-## Gradio examples
-
-The UI loads PNGs from `samples/` (CIFAR-100 test crops, upscaled for display).
-
-Rebuild them anytime (needs dataset under `data/`):
-
-```bash
-python scripts/export_samples.py
-```
+Do **not** commit large `.pth` files into the main branch (they are gitignored).
 
 ---
 
@@ -181,10 +148,8 @@ python scripts/export_samples.py
 
 ```bash
 python train.py --epochs 30 --batch-size 128 --lr 0.001
-python train.py --resume --epochs 12 --num-workers 0
+python train.py --resume --epochs 15 --lr 0.0003 --num-workers 0
 ```
-
-On CPU, expect roughly a few minutes per epoch depending on hardware.
 
 ---
 
@@ -202,13 +167,13 @@ Each conv block: **Conv 3×3 → BatchNorm → ReLU** (+ MaxPool where noted).
 
 ---
 
-## Environment variables (optional)
+## Gradio examples
 
-| Variable | Purpose |
-|----------|---------|
-| `CHECKPOINT_PATH` | Absolute/relative path to a `.pth` file |
-| `HF_MODEL_REPO` | Hugging Face model id for weight download |
-| `HF_MODEL_FILE` | Filename in that repo (default `best_model.pth`) |
+The UI loads PNGs from `samples/` (CIFAR-100 test crops). Rebuild anytime:
+
+```bash
+python scripts/export_samples.py
+```
 
 ---
 

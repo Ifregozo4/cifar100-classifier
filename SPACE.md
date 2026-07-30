@@ -1,63 +1,96 @@
-# Deploying to Hugging Face Spaces
+# Hugging Face: model + Gradio Space
 
-This project is ready to run as a **Gradio** Space. The Space config lives in the YAML
-frontmatter at the top of `README.md`.
+This project includes scripts to upload the **model** and the **Space** from PowerShell.
 
-## 1. Create the Space
+YAML Space config is at the top of `README.md` (`sdk: gradio`, `app_file: app.py`).
 
-1. Go to [huggingface.co/new-space](https://huggingface.co/new-space)
-2. Choose **Gradio** as the SDK
-3. Create the Space (CPU is fine)
+---
 
-## 2. Upload the code
+## 0. One-time login
 
-Either:
+1. Account: https://huggingface.co/join  
+2. Create a **Write** token: https://huggingface.co/settings/tokens  
+3. In PowerShell (project venv):
 
-- **Git:** add the Space remote and push this repo, or  
-- **Web UI:** upload `app.py`, `src/`, `samples/`, `requirements.txt`, `README.md`, etc.
-
-You do **not** need to upload `data/` or `.venv/`.
-
-## 3. Provide model weights
-
-### Option A — File in the Space
-
-Upload:
-
-```text
-checkpoints/best_model.pth
+```powershell
+cd C:\Users\ifregozo\cifar100-classifier
+.\.venv\Scripts\activate
+hf auth login
 ```
 
-(Use [Git LFS](https://git-lfs.com/) if the file is large.)
+Paste the token when prompted (or use browser login if offered).
 
-### Option B — Separate model repo (recommended)
+Check:
 
-1. Create a **Model** repo on the Hub  
-2. Upload `best_model.pth`  
-3. In the Space → **Settings → Variables**, set:
+```powershell
+hf auth whoami
+```
 
-| Name | Example |
-|------|---------|
-| `HF_MODEL_REPO` | `your-username/cifar100-cnn` |
-| `HF_MODEL_FILE` | `best_model.pth` |
+---
 
-`app.py` will download the file via `huggingface_hub` on startup.
+## 1. Upload the best model (recommended first)
 
-## 4. Wait for the build
+```powershell
+cd C:\Users\ifregozo\cifar100-classifier
+.\.venv\Scripts\activate
 
-The first build installs PyTorch and can take several minutes. When it finishes,
-open the Space URL and try the example images.
+# Replace YOUR_HF_USER with your Hugging Face username
+python scripts/upload_to_hf.py --username YOUR_HF_USER
+```
 
-## 5. Optional: private Space
+This creates `YOUR_HF_USER/cifar100-cnn` and uploads:
 
-Works the same way; only people with access can open the demo.
+- `best_model.pth` (epoch 29, **66.45%** val)
+- model card `README.md`
 
-## Local parity check
+Page: `https://huggingface.co/YOUR_HF_USER/cifar100-cnn`
 
-```bash
-pip install -r requirements.txt
-# with weights present:
+### Use weights locally from the Hub
+
+```powershell
+$env:HF_MODEL_REPO="YOUR_HF_USER/cifar100-cnn"
 python app.py
 ```
 
-If that works locally, the Space should work with the same files + weights.
+---
+
+## 2. Deploy the Gradio Space
+
+```powershell
+python scripts/upload_space_to_hf.py --username YOUR_HF_USER --model-repo YOUR_HF_USER/cifar100-cnn
+```
+
+Space URL: `https://huggingface.co/spaces/YOUR_HF_USER/cifar100-classifier`
+
+If the build can’t find weights, open the Space → **Settings → Variables** and set:
+
+| Name | Value |
+|------|--------|
+| `HF_MODEL_REPO` | `YOUR_HF_USER/cifar100-cnn` |
+| `HF_MODEL_FILE` | `best_model.pth` |
+
+First build can take several minutes (PyTorch install).
+
+---
+
+## Manual alternative (no scripts)
+
+### Model only
+1. https://huggingface.co/new-model → name e.g. `cifar100-cnn`  
+2. Upload `checkpoints/best_model.pth`
+
+### Space only
+1. https://huggingface.co/new-space → Gradio SDK  
+2. Upload `app.py`, `src/`, `samples/`, `requirements.txt`, `README.md`  
+3. Set `HF_MODEL_REPO` / `HF_MODEL_FILE` as above  
+
+---
+
+## Local parity check
+
+```powershell
+pip install -r requirements.txt
+python app.py
+```
+
+If that works with a local or Hub checkpoint, the Space should work too.
